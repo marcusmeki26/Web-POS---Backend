@@ -368,7 +368,7 @@ public class OrderService {
         orderChangeLine.setPrice(BigDecimal.valueOf(0.00));
         orderChangeLine.setQuantity(1);
         orderChangeLine.setPlaced(true);
-        orderChangeLine.setShortFoodDesc("Cash change");
+        orderChangeLine.setShortFoodDesc("Cash");
         orderChangeLine.setAmount(change.negate());
         orderChangeLine.setEntryType(EntryType.PAYMENT);
         orderChangeLine.setReceiptNo(request.getReceiptNo());
