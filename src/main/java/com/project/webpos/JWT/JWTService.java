@@ -56,19 +56,19 @@ public class JWTService {
         Map<String, Object> claims = new HashMap<>(); // used to store the JWT into JSON object
 
         TokenResponse tokensResponse = new TokenResponse();
-        tokensResponse.setAccessToken(createAccessToken(username, role));
-        tokensResponse.setRefreshToken(createToken(claims, userId, issuedAt(), expRefreshToken(), refreshSecretKey));
+        tokensResponse.setAccessToken(createAccessToken(username, role, userId));
+        tokensResponse.setRefreshToken(createToken(claims, username, issuedAt(), expRefreshToken(), refreshSecretKey, userId));
         return tokensResponse;
     }
 
     // Method for creating access token.
-    public String createAccessToken(String subject, Collection<? extends GrantedAuthority> role){
+    public String createAccessToken(String subject, Collection<? extends GrantedAuthority> role, String userId){
         Map<String, Object> claims = new HashMap<>();
         List<String> roles = role.stream()
-                        .map(GrantedAuthority::getAuthority)
+                        .map(user -> user.getAuthority())
                         .collect(Collectors.toList());
         claims.put("role", roles);
-        return createToken(claims, subject, issuedAt(), expAccessToken(), accessSecretKey);
+        return createToken(claims, subject, issuedAt(), expAccessToken(), accessSecretKey, userId);
     }
 
     // This is a helper method for signWith() method for generating a token.
@@ -79,7 +79,7 @@ public class JWTService {
     }
 
     // This is a helper method for creating a token.
-    private String createToken(Map<String, Object> claims, String subject, Date iat, Date exp, String secretKey){
+    private String createToken(Map<String, Object> claims, String subject, Date iat, Date exp, String secretKey, String userId){
         String accessTokenId = UUID.randomUUID().toString();
         return Jwts.builder()
                 .claims()// starts the nested claims
@@ -88,6 +88,7 @@ public class JWTService {
                 .subject(subject) // sets sub - username = "sub": "username"
                 .issuedAt(iat) // sets iat - date = "iat": "1752848877"
                 .expiration(exp) // sets exp - date = "exp": "1752848985"
+                .add("userId", userId)
                 .and() // exits the nested claims
                 .signWith(getAccessKey(secretKey)) // signs the JWT using a secret key
                 .compact(); // finalizes JWT and returns it as a String
@@ -109,12 +110,12 @@ public class JWTService {
     }
 
     public String extractJti(String token){
-        return extractClaim(token, Claims::getId);
+        return extractClaim(token, claims -> claims.getId());
     }
 
     // This method is used to extract the username from the token and return it to validateToken method.
     public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+        return extractClaim(token, claims -> claims.getSubject());
     }
 
     // This calls the extractAllClaims to parse the token and applies it to the given function, the claimResolver.
@@ -145,19 +146,19 @@ public class JWTService {
 
     // This method is used to extract the date from the token and return it to isTokenExpired method.
     private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+        return extractClaim(token, claims -> claims.getExpiration());
     }
 
     // Method for checking/validating refresh token
     public String validateRefreshToken(String token){
         if(isTokenRefreshExpired(token))
-            return extractRefreshClaim(token, Claims::getSubject);
+            return extractRefreshClaim(token, claims -> claims.get("userId", String.class));
 
         throw new ExpiredTokenException("EXPIRED_REFRESH_TOKEN", "Refresh token is expired");
     }
 
     public String extractRefreskTokenJti(String token){
-        return extractRefreshClaim(token, Claims::getId);
+        return extractRefreshClaim(token, claims -> claims.getId());
     }
 
     private boolean isTokenRefreshExpired(String token) {
@@ -165,7 +166,7 @@ public class JWTService {
     }
 
     public Date extractRefreshExpiration(String token) {
-        return extractRefreshClaim(token, Claims::getExpiration);
+        return extractRefreshClaim(token, claims -> claims.getExpiration());
     }
 
     private <T> T extractRefreshClaim(String token, Function<Claims, T> claimResolver) {
