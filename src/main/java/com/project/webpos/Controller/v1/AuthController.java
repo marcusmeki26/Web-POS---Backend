@@ -53,6 +53,24 @@ public class AuthController {
     return authService.login(creds);
   }
 
+  @RateLimited 
+  @PostMapping("/api/v1/auth/manager-login")
+  @ResponseStatus(HttpStatus.OK)
+  @Operation(
+    summary = "Handles manager login only",
+    description = "Performs validation of credentials and ensures that the user is a manager. Returns the access key if the credentials are valid"
+  )
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Manager logged in successfully"),
+    @ApiResponse(responseCode = "400", description = "Valid user but does not have a manager role"),
+    @ApiResponse(responseCode = "422", description = "Credentials are not valid")
+  })
+  public LoginResponse managerLogin(
+    @Valid @RequestBody UserTokenCreateRequest creds
+  ){
+    return authService.managerLogin(creds);
+  }
+
   @PostMapping("/api/refresh")
   @ResponseStatus(HttpStatus.OK)
   @Operation(

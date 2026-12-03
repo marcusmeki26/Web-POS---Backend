@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.MDC;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,7 +20,9 @@ import com.project.webpos.Entity.UserPrincipal;
 import com.project.webpos.Entity.DTO.TokenResponse;
 import com.project.webpos.Entity.DTO.UserLogoutRequest;
 import com.project.webpos.Entity.DTO.UserTokenCreateRequest;
+import com.project.webpos.Enum.UserRole;
 import com.project.webpos.Exception.InvalidCombinationException;
+import com.project.webpos.Exception.InvalidRequestException;
 import com.project.webpos.Exception.UnauthorizedAccessException;
 import com.project.webpos.Exception.UserNotFoundException;
 import com.project.webpos.JWT.JWTCheckerPerRequest;
@@ -44,7 +47,7 @@ public class AuthService {
   private final CacheManagementService cacheManagementService;
 
   /**
-   * Authentication and generation of Json Web Token (JWT)
+   * Authentication and generation of Json Web Token (JWT).
    * @param creds a value of {@code UserLoginCreateRequest}
    * @return an object of {@code Loginresponse} that contains access token, refresh token and user information
    */
@@ -78,6 +81,48 @@ public class AuthService {
       return new LoginResponse(tokenResponse.getAccessToken(), tokenResponse.getRefreshToken(), userInformation);
     }
 
+    throw new InvalidCombinationException("INVALID_USERNAME_AND_PASSWORD", "Username or password is incorrect");
+  }
+  
+  /**
+   * Validates username & password payload and checks if the user is a manager. This method is used for validating manager login.
+   * @param creds an object of {@code UserTokenCreateRequest} that contains the username & password of the user.
+   * @return an object of {@code LoginResponse} that contains the access token of the manager.
+   * @throws InvalidRequestException the user is valid but not a manager.
+   * @throws InvalidCombinationException the username & password are not valid.
+   */
+  public LoginResponse managerLogin(UserTokenCreateRequest creds){
+    Authentication authentication = authenticationManager.authenticate(
+        new UsernamePasswordAuthenticationToken(creds.getUsername(), creds.getPassword())
+    );
+    
+    if(authentication.isAuthenticated()){ // if the user exist and valid
+      UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+
+      List<String> roles = userPrincipal.getAuthorities().stream()
+          .map(role -> role.getAuthority())
+          .collect(Collectors.toList());
+      
+      if(!roles.contains("ROLE_" + UserRole.MANAGER))
+        throw new InvalidRequestException("INVALID_REQUEST", "during manager login", "invalid request manager is required");
+        
+      LoggerFormat loggerFormat = LoggerFormat.builder()
+        .level("INFO")
+        .action("log in user")
+        .resourceId(userPrincipal.getUserId())
+        .actorId(userPrincipal.getUserId())
+        .endpoint(MDC.get(JWTCheckerPerRequest.ENDPOINT))
+        .build();
+      
+      log.atInfo()
+        .setMessage("User logged in")
+        .addKeyValue("action_info", loggerFormat)
+        .log();
+      TokenResponse tokenResponse = jwtService.generateToken(userPrincipal.getUsername(), userPrincipal.getUserId(), userPrincipal.getAuthorities()); // calling the method to generate the token.
+      UserInformation userInformation = new UserInformation(userPrincipal.getId(), userPrincipal.getUsername());
+
+      return new LoginResponse(tokenResponse.getAccessToken(), tokenResponse.getRefreshToken(), userInformation);
+    }
     throw new InvalidCombinationException("INVALID_USERNAME_AND_PASSWORD", "Username or password is incorrect");
   }
 
