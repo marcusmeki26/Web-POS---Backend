@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import com.project.webpos.Entity.DTO.TokenResponse;
 import com.project.webpos.Exception.ExpiredTokenException;
+import com.project.webpos.Record.ManagerLoginResponse;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -59,6 +60,11 @@ public class JWTService {
         tokensResponse.setAccessToken(createAccessToken(username, role, userId));
         tokensResponse.setRefreshToken(createToken(claims, username, issuedAt(), expRefreshToken(), refreshSecretKey, userId));
         return tokensResponse;
+    }
+
+    public ManagerLoginResponse generateTokenForManager(String username, String userId, Collection<? extends GrantedAuthority> role){
+        Map<String, Object> claims = new HashMap<>();
+        return new ManagerLoginResponse(createToken(claims, username, issuedAt(), expAccessToken5mLong(), accessSecretKey, userId));
     }
 
     // Method for creating access token.
@@ -104,10 +110,15 @@ public class JWTService {
         return new Date(System.currentTimeMillis() + 60 * 60 * 1000); // an hour long 
     }
 
+    private Date expAccessToken5mLong(){
+        return new Date(System.currentTimeMillis() + 5 * 60 * 1000);
+    }
+
     // returning expiration for refresh token
     private Date expRefreshToken(){
         return new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * 30); // a month long
     }
+
 
     public String extractJti(String token){
         return extractClaim(token, claims -> claims.getId());

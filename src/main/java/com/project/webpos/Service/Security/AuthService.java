@@ -29,6 +29,7 @@ import com.project.webpos.JWT.JWTCheckerPerRequest;
 import com.project.webpos.JWT.JWTService;
 import com.project.webpos.Logging.LoggerFormat;
 import com.project.webpos.Record.LoginResponse;
+import com.project.webpos.Record.ManagerLoginResponse;
 import com.project.webpos.Record.LoginResponse.UserInformation;
 import com.project.webpos.Repository.UserRepository;
 import com.project.webpos.Service.Shared.CacheManagementService;
@@ -91,7 +92,7 @@ public class AuthService {
    * @throws InvalidRequestException the user is valid but not a manager.
    * @throws InvalidCombinationException the username & password are not valid.
    */
-  public LoginResponse managerLogin(UserTokenCreateRequest creds){
+  public ManagerLoginResponse managerLogin(UserTokenCreateRequest creds){
     Authentication authentication = authenticationManager.authenticate(
         new UsernamePasswordAuthenticationToken(creds.getUsername(), creds.getPassword())
     );
@@ -118,10 +119,8 @@ public class AuthService {
         .setMessage("User logged in")
         .addKeyValue("action_info", loggerFormat)
         .log();
-      TokenResponse tokenResponse = jwtService.generateToken(userPrincipal.getUsername(), userPrincipal.getUserId(), userPrincipal.getAuthorities()); // calling the method to generate the token.
-      UserInformation userInformation = new UserInformation(userPrincipal.getId(), userPrincipal.getUsername());
 
-      return new LoginResponse(tokenResponse.getAccessToken(), tokenResponse.getRefreshToken(), userInformation);
+      return jwtService.generateTokenForManager(userPrincipal.getUsername(), userPrincipal.getUserId(), userPrincipal.getAuthorities());
     }
     throw new InvalidCombinationException("INVALID_USERNAME_AND_PASSWORD", "Username or password is incorrect");
   }

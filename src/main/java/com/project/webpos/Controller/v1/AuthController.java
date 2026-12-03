@@ -15,6 +15,7 @@ import com.project.webpos.Entity.DTO.TokenResponse;
 import com.project.webpos.Entity.DTO.UserLogoutRequest;
 import com.project.webpos.Entity.DTO.UserTokenCreateRequest;
 import com.project.webpos.Record.LoginResponse;
+import com.project.webpos.Record.ManagerLoginResponse;
 import com.project.webpos.Service.Security.AuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -65,7 +66,7 @@ public class AuthController {
     @ApiResponse(responseCode = "400", description = "Valid user but does not have a manager role"),
     @ApiResponse(responseCode = "422", description = "Credentials are not valid")
   })
-  public LoginResponse managerLogin(
+  public ManagerLoginResponse managerLogin(
     @Valid @RequestBody UserTokenCreateRequest creds
   ){
     return authService.managerLogin(creds);
