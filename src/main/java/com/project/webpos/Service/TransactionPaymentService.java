@@ -1,6 +1,7 @@
 package com.project.webpos.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -22,6 +23,7 @@ import com.project.webpos.Entity.DTO.PagedResponse;
 import com.project.webpos.Entity.DTO.SearchRequest;
 import com.project.webpos.Entity.DTO.TransactionPaymentResponse;
 import com.project.webpos.Mapper.TransactionPaymentMapper;
+import com.project.webpos.Record.TenderDetails;
 import com.project.webpos.Repository.TransactionPaymentRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -106,6 +108,7 @@ public class TransactionPaymentService {
           paymentLine.setChangeLine(false);
         paymentLine.setTable(order.getTable());
         paymentLine.setCashierId(userPrincipal.getId());
+        paymentLine.setDescription(order.getShortFoodDesc());
 
         paymentTender.push(order.getNumber().intValue());
       }else{
@@ -116,5 +119,49 @@ public class TransactionPaymentService {
       if(order.equals(sortedOrders.getLast()))
         transactionPaymentRepository.save(paymentLine);
     }
+  }
+
+  /**
+   * Checks if there is an existing x-report ID with the date today.
+   * @return true if there is an existing x-report ID. Otherwise false if there is none.
+   */
+  public boolean isXReportIdExistingToday(){
+    String xReportId = transactionPaymentRepository.checkXReportIdToday();
+
+    if(xReportId == null || xReportId.isBlank())
+      return false;
+
+    return true;
+  }
+
+  /**
+   * Retrieves a {@code List<TransactionPayment>} based on the given transaction date.
+   * @return an object of {@code List<TenderDetails>}
+   */
+  public List<TenderDetails> getTenderDetailsByTransDateRef(LocalDate transDateRef){
+    return transactionPaymentRepository.findTenderDetailSummary(transDateRef);
+  }
+
+  /**
+   * Writes the X-Report ID based on the given transaction date
+   * @param dateToWriteXReportId a value of {@code LocalDate} where the X-Report ID will be written
+   */
+  public void writeXReportId(LocalDate dateToWriteXReportId){
+    String newXReportId = "";
+    String xReportId = transactionPaymentRepository.getLastXReportId();
+
+    if(xReportId == null || xReportId.isBlank())
+      newXReportId = "0000000001";
+    else{
+      int incXReportId = Integer.parseInt(xReportId) + 1;
+      newXReportId = String.format("%0" + xReportId.length() + "d", incXReportId);
+    }
+
+    List<TransactionPayment> transactionPayments = transactionPaymentRepository.findAllByTransactionDateRef(dateToWriteXReportId);
+    for(TransactionPayment payment : transactionPayments){
+      payment.setXReportId(newXReportId);
+    }
+
+    transactionPaymentRepository.saveAll(transactionPayments);
   }
 }
