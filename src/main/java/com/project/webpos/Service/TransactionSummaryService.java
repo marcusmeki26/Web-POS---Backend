@@ -1,6 +1,7 @@
 package com.project.webpos.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -96,7 +97,7 @@ public class TransactionSummaryService {
     Integer quantity = 0;
     
     BigDecimal payment = ordersByPayment.stream()
-                                    .map(OrderList::getAmount)
+                                    .map(order -> order.getAmount())
                                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
     for(OrderList order : ordersByOrder){
@@ -135,6 +136,78 @@ public class TransactionSummaryService {
       // %0 means pad 0 based on the length
       return String.format("%0" + transNo.length() + "d", incReceipt);
     }
+  }
+
+  /**
+   * Checks if there is an existing x-report ID with the date today.
+   * @return true if there is an existing x-report ID. Otherwise false if there is none.
+   */
+  public boolean isXReportIdExistingToday(){
+    String xReportId = transactionSummaryRepository.checkXReportIdToday();
+
+    if(xReportId == null || xReportId.isBlank())
+      return false;
+
+    return true;
+  }
+
+  /**
+   * Retrieves the transactions based on the given parameter.
+   * @param transDate a value of {@code LocalDate} on what transaction date to fetch.
+   * @return an object of {@code List<TransactionSummary>}
+   */
+  public List<TransactionSummary> getTransactionSummaryByTransactionDateRef(LocalDate transDate){
+    return transactionSummaryRepository.findAllByTransactionDateRef(transDate);
+  }
+
+  /**
+   * Fetches the old accumulated sales.
+   * @return a value of {@code BigDecimal}
+   */
+  public BigDecimal getOldAccumulatedSales(){
+    return transactionSummaryRepository.sumNetSalesExceptToday()
+        .orElseGet(() -> BigDecimal.ZERO);
+  }
+
+  /**
+   * Fetches the new accumulated sales.
+   * @return a value of {@code BigDecimal}
+   */
+  public BigDecimal getNewAccumulatedSales(){
+    return transactionSummaryRepository.sumNetSales()
+        .orElseGet(() -> BigDecimal.ZERO);
+  }
+
+  /**
+   * Writes an X-Report ID to the transactions based on the given parameter.
+   * @param dateToWriteXReportId a value of {@code LocalDate} on where to write the X-Report ID.
+   */
+  public void writeXRepotId(LocalDate dateToWriteXReportId){
+    String newXReportId = "";
+    String xReportId = transactionSummaryRepository.getLastXReportId();
+
+    if(xReportId == null || xReportId.isBlank())
+      newXReportId = "0000000001";
+    else{
+      int incXReportId = Integer.parseInt(xReportId) + 1;
+      newXReportId = String.format("%0" + xReportId.length() + "d", incXReportId);
+    }
+
+    List<TransactionSummary> transactionSummaries = transactionSummaryRepository.findAllByTransactionDateRef(dateToWriteXReportId);
+    for(TransactionSummary summary : transactionSummaries){
+      summary.setXReportId(newXReportId);
+    }
+
+    transactionSummaryRepository.saveAll(transactionSummaries);
+  }
+
+  /**
+   * Fetches the transaction date of the first record that does not have X-Report ID.
+   * @return a value of {@code LocalDate}
+   */
+  public LocalDate xReportTransDateRefToProcess(){
+    return transactionSummaryRepository.getTransDateRefWithoutXReportId()
+      .orElseGet(() -> LocalDate.now());
   }
 
   // =======================================================
