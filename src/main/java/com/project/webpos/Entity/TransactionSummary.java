@@ -1,6 +1,7 @@
 package com.project.webpos.Entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -32,8 +33,12 @@ public class TransactionSummary {
   private String transactionNo;
 
   @CreationTimestamp
-  @Column(nullable = false)
-  private LocalDateTime transactionDate;
+  @Column(nullable = false, updatable = false)
+  private LocalDateTime transactionDateTime;
+
+  @CreationTimestamp
+  @Column(nullable = false, updatable = false)
+  private LocalDate transactionDateRef;
 
   @Column(precision = 10, scale = 2, nullable = false)
   private BigDecimal grossSales;
@@ -52,6 +57,10 @@ public class TransactionSummary {
   
   @Column(nullable = false)
   private Integer quantity;
+
+  private String xReportId;
+
+  private String zReportId;
 
   @Column(nullable = false)
   private Integer cashierId;
