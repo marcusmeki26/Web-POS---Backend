@@ -1,9 +1,12 @@
 package com.project.webpos.Entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
+import com.project.webpos.Enum.TenderFunction;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,11 +19,11 @@ import lombok.Setter;
 @Setter
 public class TenderType {
   @Id
-  private String code;
+  private Integer code;
   private String tenderDescription;
-  private Double maxTenderAmount;
+  private BigDecimal maxTenderAmount;
+  private TenderFunction tenderFunction;
   private Boolean changeUsed;
-  // Add tender type details - meaning it is a general term for it :REMOVE-COMMENT
   
   @CreationTimestamp
   @Column(nullable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
