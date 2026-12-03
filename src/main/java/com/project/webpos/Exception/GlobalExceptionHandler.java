@@ -109,7 +109,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(InvalidRequestException.class)
   public ResponseEntity<ErrorMessage> handleInvalidRequestException(InvalidRequestException ex){
     log.warn("Invalid request: {} during {}", ex.getMessage(), ex.getProcessOf());
-    return new ResponseEntity<>(new ErrorMessage(ex.getCode(), ex.getMessage()), HttpStatus.UNPROCESSABLE_CONTENT);
+    return new ResponseEntity<>(new ErrorMessage(ex.getCode(), ex.getMessage()), HttpStatus.BAD_REQUEST);
   }
 
   @ExceptionHandler(LimitReachedException.class)
